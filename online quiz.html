@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Online Quiz Application</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 550px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 25px;
+}
+
+p {
+    color: #333;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+#timer {
+    text-align: right;
+    color: red;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+#question {
+    color: #222;
+    margin-bottom: 20px;
+    font-size: 19px;
+}
+
+.option {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin: 12px 0;
+    border: 2px solid #667eea;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #222222;
+    cursor: pointer;
+    text-align: left;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.option:hover {
+    background-color: #e8eaff;
+    color: #222222;
+}
+
+.option.selected {
+    background-color: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.main-btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    background-color: #667eea;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 15px;
+}
+
+.main-btn:hover {
+    background-color: #4b55b5;
+}
+
+#result {
+    text-align: center;
+    color: #333;
+}
+
+#score {
+    margin-top: 20px;
+    color: #667eea;
+}
+
+.hidden {
+    display: none;
+}
+
+.progress {
+    margin-bottom: 15px;
+    color: #555;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Online Quiz Application</h1>
+
+    <!-- Start Screen -->
+    <div id="startScreen">
+
+        <p>Welcome to the Online Quiz!</p>
+
+        <p>Test your knowledge with 5 MCQ questions.</p>
+
+        <p>Time Limit: 30 seconds</p>
+
+        <button class="main-btn" onclick="startQuiz()">
+            Start Quiz
+        </button>
+
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" class="hidden">
+
+        <div id="timer">Time: 30s</div>
+
+        <div class="progress" id="progress"></div>
+
+        <h3 id="question"></h3>
+
+        <div id="options"></div>
+
+        <button class="main-btn" onclick="nextQuestion()">
+            Next Question
+        </button>
+
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result" class="hidden">
+
+        <h2>Quiz Completed!</h2>
+
+        <h3 id="score"></h3>
+
+        <p id="message"></p>
+
+        <button class="main-btn" onclick="restartQuiz()">
+            Restart Quiz
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+// Quiz Questions
+
+const questions = [
+
+{
+    question: "What does HTML stand for?",
+    options: [
+        "Hyper Text Markup Language",
+        "High Text Machine Language",
+        "Hyper Tool Markup Language",
+        "Home Text Markup Language"
+    ],
+    answer: 0
+},
+
+{
+    question: "Which language is used for styling web pages?",
+    options: [
+        "HTML",
+        "CSS",
+        "Java",
+        "Python"
+    ],
+    answer: 1
+},
+
+{
+    question: "Which language makes web pages interactive?",
+    options: [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "SQL"
+    ],
+    answer: 2
+},
+
+{
+    question: "Which tag is used for a paragraph?",
+    options: [
+        "<h1>",
+        "<p>",
+        "<br>",
+        "<div>"
+    ],
+    answer: 1
+},
+
+{
+    question: "Which symbol is used for an ID selector in CSS?",
+    options: [
+        ".",
+        "#",
+        "*",
+        "&"
+    ],
+    answer: 1
+}
+
+];
+
+// Variables
+
+let currentQuestion = 0;
+let score = 0;
+let selectedAnswer = null;
+let timeLeft = 30;
+let timerInterval;
+
+// Start Quiz
+
+function startQuiz() {
+
+    currentQuestion = 0;
+    score = 0;
+
+    document.getElementById("startScreen")
+        .classList.add("hidden");
+
+    document.getElementById("quizScreen")
+        .classList.remove("hidden");
+
+    showQuestion();
+    startTimer();
+}
+
+// Display Question
+
+function showQuestion() {
+
+    selectedAnswer = null;
+
+    let q = questions[currentQuestion];
+
+    document.getElementById("progress").innerText =
+        "Question " + (currentQuestion + 1) +
+        " of " + questions.length;
+
+    document.getElementById("question").innerText =
+        q.question;
+
+    let optionsHTML = "";
+
+    q.options.forEach((option, index) => {
+
+        optionsHTML += `
+            <button class="option"
+            onclick="selectOption(${index})">
+                ${option}
+            </button>
+        `;
+
+    });
+
+    document.getElementById("options").innerHTML =
+        optionsHTML;
+
+}
+
+// Select Option
+
+function selectOption(index) {
+
+    selectedAnswer = index;
+
+    let buttons = document.querySelectorAll(".option");
+
+    buttons.forEach((button, i) => {
+
+        button.classList.toggle(
+            "selected",
+            i === index
+        );
+
+    });
+
+}
+
+// Next Question
+
+function nextQuestion() {
+
+    if (selectedAnswer === null) {
+
+        alert("Please select an answer!");
+
+        return;
+    }
+
+    if (selectedAnswer === questions[currentQuestion].answer) {
+
+        score++;
+
+    }
+
+    currentQuestion++;
+
+    if (currentQuestion < questions.length) {
+
+        showQuestion();
+
+    } else {
+
+        finishQuiz();
+
+    }
+
+}
+
+// Timer
+
+function startTimer() {
+
+    timeLeft = 30;
+
+    document.getElementById("timer").innerText =
+        "Time: " + timeLeft + "s";
+
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(function() {
+
+        timeLeft--;
+
+        document.getElementById("timer").innerText =
+            "Time: " + timeLeft + "s";
+
+        if (timeLeft <= 0) {
+
+            finishQuiz();
+
+        }
+
+    }, 1000);
+
+}
+
+// Finish Quiz
+
+function finishQuiz() {
+
+    clearInterval(timerInterval);
+
+    document.getElementById("quizScreen")
+        .classList.add("hidden");
+
+    document.getElementById("result")
+        .classList.remove("hidden");
+
+    document.getElementById("score").innerText =
+        "Your Score: " + score + " / " + questions.length;
+
+    if (score >= 4) {
+
+        document.getElementById("message").innerText =
+            "Excellent! Great performance.";
+
+    } else if (score >= 2) {
+
+        document.getElementById("message").innerText =
+            "Good! Keep practicing.";
+
+    } else {
+
+        document.getElementById("message").innerText =
+            "Keep learning and try again!";
+
+    }
+
+}
+
+// Restart Quiz
+
+function restartQuiz() {
+
+    clearInterval(timerInterval);
+
+    document.getElementById("result")
+        .classList.add("hidden");
+
+    document.getElementById("startScreen")
+        .classList.remove("hidden");
+
+}
+
+</script>
+
+</body>
+</html>
